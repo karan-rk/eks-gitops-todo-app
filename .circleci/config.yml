@@ -1,0 +1,47 @@
+version: 2.1
+
+jobs:
+  build_and_push:
+    docker:
+      - image: cimg/node:20.3.1
+    steps:
+      - checkout
+      - setup_remote_docker
+      - run:
+          name: Lets build and push image
+          command: |
+            version="build-$CIRCLE_BUILD_NUM"
+            echo $version
+            docker build -t $DOCKER_USERNAME/todo-app:$version .
+            echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin
+            docker push $DOCKER_USERNAME/todo-app:$version
+
+  Update_menifest:
+    docker:
+      - image: cimg/base:2023.06
+    steps:
+      - checkout
+      - setup_remote_docker
+      - run:
+          name: Updating Menifest file 
+          command: |
+            TAG=$CIRCLE_BUILD_NUM
+            ((TAG--))
+            git clone https://github.com/$GITHUB_MANIFEST_REPO.git manifests
+            git config --global user.email "$GITHUB_EMAIL"
+            git config --global user.name "$GITHUB_USERNAME"
+            cd manifests
+            sed -i "s/build-.*/build-$TAG/g" menifest/deployment.yaml
+            git add .
+            git commit -m "new build with imgTag build-$TAG"
+            git config credential.helper 'cache --timeout=120'
+            git push -q https://$GITHUB_PERSONAL_TOKEN@github.com/$GITHUB_MANIFEST_REPO.git main
+workflows:
+  GitOpsflow:
+    jobs:
+      - build_and_push
+      - Update_menifest:
+          requires:
+            - build_and_push
+      
+
