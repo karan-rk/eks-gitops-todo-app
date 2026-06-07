@@ -2,6 +2,10 @@
 
 A containerized React Todo application built to demonstrate a GitOps delivery workflow using Docker, CircleCI, Amazon EKS, and Argo CD.
 
+## Architecture
+
+![EKS GitOps architecture](architecture.gif)
+
 ## Features
 
 - Add, edit, and delete Todo items
